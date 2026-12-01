@@ -107,6 +107,8 @@ button small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
 .frow.past .node{opacity:.25}.frow.past .node.chosen{opacity:.9;border-color:var(--green)}
 .node.boss{border-color:var(--violet)}
 .legend{font-size:12px;color:var(--dim)}
+.ttd{margin-top:8px;border-top:1px solid #1e3354;padding-top:8px}.ttd summary{cursor:pointer;color:#7dd3fc;font-weight:600;font-size:14px}
+.tt{padding:6px 0;border-bottom:1px dashed #1e3354;font-size:13px;line-height:1.4}.tt .warn{color:#fca5a5}
 .tixtags{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .tixt{font:700 12px "JetBrains Mono",monospace;padding:3px 10px;border-radius:999px;background:#13263f;border:1px solid #23395a;color:#cbd5e1}
 .tixt.t1{color:#86efac;border-color:#166534}.tixt.t2{color:#fbbf24;border-color:#a16207}.tixt.t3{color:#fb7185;border-color:#9f1239}
@@ -514,11 +516,50 @@ function tagMult(e,tags,rec){
   else if(d.resist&&tags.includes(d.resist)){m=.5;if(rec&&!C.aar.resist.some(r=>r.id===e.id))C.aar.resist.push({id:e.id,enemy:e.name,tag:d.resist,why:d.resistWhy||''});}
   return m;
 }
+// ---------- turn-by-turn record for the After-Action Review ----------
+const snapC=c=>({id:c.id,up:!!c.up,cost:cardCost(c)});
+const cName=c=>CARDS[c.id].name+(c.up?'+':'');
+const curTurn=()=>C&&C.tlog&&C.tlog[C.tlog.length-1];
+function hardOf(c){const m=/Gain <b>(\d+)<\/b> (Hardening|Shield)/.exec(CARDS[c.id].desc(c.up)||'');return m?+m[1]:0;}
+function turnMoments(){
+  const out=[],deckHas=tag=>G.deck.filter(c=>(CARDS[c.id].tags||[]).includes(tag));
+  for(const r of (C.tlog||[])){
+    if(!r.left)continue;
+    const lost=r.hits.reduce((s,h)=>s+h.lost,0);if(!lost)continue;
+    const T=`<b>Turn ${r.turn}:</b>`,E=r.energyLeft,per=[];
+    for(const h of [...r.hits].sort((a,b)=>b.lost-a.lost)){
+      if(!h.lost||!h.counter||h.partial)continue;
+      const has=r.left.filter(c=>(CARDS[c.id].tags||[]).some(t=>h.counter.includes(t)));
+      const tagTxt=h.counter.map(tagChip).join(' or ');
+      const head=`${T} <b>${h.move}</b> (${h.enemy}) hit you for <b>${h.lost}</b>.`;
+      const aff=has.find(c=>c.cost<=E);
+      if(aff){per.push({card:aff.id,w:h.lost*1.6+12,t:`${head} <b>${cName(aff)}</b> (${tagTxt}) was in your hand and you ended the turn with ${E} Compute unused. Playing it would have stopped the attack completely.`});continue;}
+      if(has.length){const pl=r.played.map(cName);per.push({w:h.lost*1.3+8,t:`${head} <b>${cName(has[0])}</b> (${tagTxt}) was in your hand, but you spent your Compute on ${pl.length?pl.map(x=>`<b>${x}</b>`).join(', '):'other cards'}. Stopping that attack was worth more.`});continue;}
+      const inDeck=[...new Set(h.counter.flatMap(t=>deckHas(t).map(cName)))];
+      if(inDeck.length)per.push({w:h.lost*.5,t:`${head} Nothing that stops it (${tagTxt}) was in your hand that turn, though your deck has ${inDeck.slice(0,2).map(x=>`<b>${x}</b>`).join(' and ')}. Card draw helps you find counters when you need them.`});
+      else per.push({w:h.lost*1.2,t:`${head} Your deck has no ${tagTxt} card at all. Look for <b>${h.counter.map(t=>TAGCARD[t]).filter(Boolean)[0]||'one'}</b> in card rewards or at the Vendor.`});
+    }
+    const named=new Set(per.map(p=>p.card));const shields=r.left.filter(c=>hardOf(c)>0&&c.cost<=E&&!named.has(c.id)).sort((a,b)=>hardOf(b)/(b.cost||.5)-hardOf(a)/(a.cost||.5));
+    let e=E,blk=0;const used=[];for(const c of shields){if(c.cost<=e){e-=c.cost;blk+=hardOf(c);used.push(c);}}
+    if(blk>0&&!per.some(p=>p.w>=lost*1.5))per.push({w:Math.min(blk,lost),t:`${T} You took <b>${lost}</b> damage and ended the turn with ${E} Compute unused. ${used.map(c=>`<b>${cName(c)}</b>`).join(' and ')} ${used.length>1?'were':'was'} still in your hand and would have blocked about <b>${Math.min(blk,lost)}</b> of it.`});
+    const startShields=r.start.filter(c=>hardOf(c)>0);
+    if(lost>=10&&r.played.length&&r.played.every(c=>CARDS[c.id].type==='attack')&&startShields.length&&!used.length)
+      per.push({w:lost*.6,t:`${T} The threats telegraphed a big hit and you played only attacks while <b>${cName(startShields[0])}</b> sat in your hand. You took <b>${lost}</b>. When a big hit is coming, shield up first.`});
+    out.push(...per.sort((a,b)=>b.w-a.w).slice(0,2));
+  }
+  return out.sort((a,b)=>b.w-a.w).slice(0,3);
+}
+function turnTable(){
+  return (C.tlog||[]).filter(r=>r.left).map(r=>{const lost=r.hits.reduce((s,h)=>s+h.lost,0);
+    return `<div class="tt"><b>Turn ${r.turn}</b> · played ${r.played.length?r.played.map(cName).join(', '):'nothing'}${r.energyLeft?` · <span class="warn">${r.energyLeft} Compute unused</span>`:''}${r.stopped.length?` · ✅ stopped ${r.stopped.join(', ')}`:''} · ${lost?`<span class="warn">took ${lost}</span> (${r.hits.filter(h=>h.lost).map(h=>`${h.move} ${h.lost}`).join(', ')})`:'took no damage'}${r.left.length?`<div class="legend">Left in hand: ${r.left.map(cName).join(', ')}</div>`:''}</div>`;}).join('');
+}
 function buildAAR(){
-  const a=C.aar,lines=[];
+  const a=C.aar,lines=[],moments=turnMoments();
+  moments.forEach(m=>lines.push(['🔎',m.t]));
   [...new Set(a.risk)].forEach(t=>lines.push(['📋',t+'.']));
   const unc=Object.values(a.hits).filter(h=>h.counter&&h.dmg>0).sort((x,y)=>y.dmg-x.dmg);
-  if(unc.length){const h=unc[0],tg=h.counter[0];lines.push(['⚠️',`<b>${h.move}</b> (${h.enemy}) cost you <b>${h.dmg}</b> Integrity. A ${tagChip(tg)} card played that turn, like <b>${TAGCARD[tg]||'one tagged '+TAGS[tg][1]}</b>, would have stopped it.`]);}
+  if(moments.length){}
+  else if(unc.length){const h=unc[0],tg=h.counter[0];lines.push(['⚠️',`<b>${h.move}</b> (${h.enemy}) cost you <b>${h.dmg}</b> Integrity. A ${tagChip(tg)} card played that turn, like <b>${TAGCARD[tg]||'one tagged '+TAGS[tg][1]}</b>, would have stopped it.`]);}
   else{const top=Object.values(a.hits).filter(h=>h.dmg>0).sort((x,y)=>y.dmg-x.dmg)[0];if(top)lines.push(['⚠️',`Your biggest hit came from <b>${top.move}</b> (${top.enemy}) for <b>${top.dmg}</b>. Hardening on that turn is the answer.`]);}
   if(a.stopped.length){const p=a.stopped.reduce((s,x)=>s+x.prev,0);lines.push(['✅',`You stopped <b>${a.stopped.length}</b> attack${a.stopped.length>1?'s':''} with the right control${p?`, preventing about <b>${p}</b> damage`:''}.`]);}
   const deep=C.enemies.filter(e=>!e.minion&&!e.boss&&e.maxStage>=2).sort((x,y)=>y.maxStage-x.maxStage);
@@ -528,10 +569,11 @@ function buildAAR(){
   else if(a.weak)lines.push(['🎯',`You hit weaknesses <b>${a.weak}</b> time${a.weak>1?'s':''} for 50% bonus damage.`]);
   if(a.junk)lines.push(['✉️',`Junk cards left in your hand cost you <b>${a.junk}</b> Integrity. ${TH().aware} clears them.`]);
   const pct=a.taken/G.maxHp,grade=pct<.08?'A':pct<.18?'B':pct<.3?'C':pct<.45?'D':'F';
-  return {lines,grade,taken:a.taken,turns:C.turn};
+  return {lines,grade,taken:a.taken,turns:C.turn,table:turnTable(),clean:!moments.length};
 }
 const aarHTML=(r,title)=>r?`<div class="aar"><div class="aarh"><span>📋 ${title}</span><span class="grade g${r.grade}">${r.grade}</span></div>
-  <div class="mono legend">Integrity lost ${r.taken} · ${r.turns} turn${r.turns>1?'s':''}</div>${r.lines.map(([i,t])=>`<div class="aarl"><span>${i}</span><div>${t}</div></div>`).join('')}</div>`:'';
+  <div class="mono legend">Integrity lost ${r.taken} · ${r.turns} turn${r.turns>1?'s':''}</div>${r.lines.map(([i,t])=>`<div class="aarl"><span>${i}</span><div>${t}</div></div>`).join('')}
+  ${r.table?`<details class="ttd"><summary>Turn by turn</summary>${r.table}</details>`:''}</div>`:'';
 
 
 
@@ -1264,6 +1306,7 @@ function startPlayerTurn(){
   if(p.swarm){alive().forEach(e=>dmgTo(e,Math.floor(p.swarm*tagMult(e,['ai'],true))));log('🐝 Blue Team Swarm sweeps the network.');}
   if(checkWin())return;
   draw(5+p.telemetry+(C.turn===1&&has('intel_sub')?2:0));
+  (C.tlog=C.tlog||[]).push({turn:C.turn,start:C.hand.map(snapC),played:[],hits:[],stopped:[]});
   if(C.turn>1)sfx('turn');
   render();
 }
@@ -1275,7 +1318,7 @@ function playCard(i,target){
   const c=C.hand[i];if(!c)return;
   const d=CARDS[c.id],cost=cardCost(c);
   if(d.unplayable||cost>C.energy||C.busy)return;
-  C.hand.splice(i,1);C.energy-=cost;C.selected=null;
+  C.hand.splice(i,1);C.energy-=cost;C.selected=null;{const ct=curTurn();if(ct)ct.played.push({id:c.id,up:!!c.up,cost});}
   sfx(d.sfx||(d.type==='attack'?(cost>=2||d.target==='all'?'heavy':'attack'):d.type==='power'?'power':'shield'));
   C.aim=d.type==='attack'&&has('steady_aim')&&!C.aimed;if(C.aim)C.aimed=true;
   C.curTags=d.tags||[];(d.tags||[]).forEach(t=>C.turnTags.add(t));if(PERM_TAGS[c.id])C.permTags.add(PERM_TAGS[c.id]);
@@ -1287,6 +1330,7 @@ function playCard(i,target){
 async function endTurn(){
   if(!C||C.busy||C.over)return;
   C.busy=true;C.selected=null;
+  {const ct=curTurn();if(ct){ct.left=C.hand.filter(c=>!CARDS[c.id].unplayable).map(snapC);ct.energyLeft=C.energy;}}
   {const h0=G.hp;for(const c of [...C.hand]){const d=CARDS[c.id];if(d.endTurn)d.endTurn(c);}C.aar.junk+=h0-G.hp;}
   C.hand=C.hand.filter(c=>{if(CARDS[c.id].ethereal){C.exhaust.push(c);return false;}return true;});
   if(C.player.zeroTrust)harden(C.player.zeroTrust);
@@ -1321,7 +1365,7 @@ function enemyAct(e){
   else if(isCountered(m)){
     const tg=m.counter.find(t=>C.turnTags.has(t)||C.permTags.has(t));
     const h=m.dmg!=null?(m.hitsFn?m.hitsFn(e):(m.hits||1)):0,prev=m.dmg!=null?enemyDmg(e,m.dmg)*h:0;
-    C.aar.stopped.push({move:m.n,enemy:e.name,tag:tg,prev});G.stats.stopped=(G.stats.stopped||0)+1;
+    C.aar.stopped.push({move:m.n,enemy:e.name,tag:tg,prev});{const ct=curTurn();if(ct)ct.stopped.push(m.n);}G.stats.stopped=(G.stats.stopped||0)+1;
     log(`${TAGS[tg][0]} ${TAGS[tg][1]} stopped ${e.name}'s ${m.n}!`);sfx('blocked');
     if(m.block)e.block+=m.block;
     e.fx='STOPPED';e.fxT=now();return;
@@ -1330,7 +1374,7 @@ function enemyAct(e){
   if(m.dmg==null&&m.buff)sfx('buff');else if(m.dmg==null&&m.block)sfx('eshield');
   if(m.block)e.block+=m.block;
   if(m.buff)e.persistence+=m.buff;
-  if(m.dmg!=null){const h=m.hitsFn?m.hitsFn(e):(m.hits||1);let lost=0;for(let k=0;k<h;k++){lost+=damagePlayer(enemyDmg(e,m.dmg));if(G.hp<=0)break;}const key=e.id+':'+m.n;const rec=C.aar.hits[key]||(C.aar.hits[key]={move:m.n,enemy:e.name,dmg:0,counter:m.counter});rec.dmg+=lost;}
+  if(m.dmg!=null){const h=m.hitsFn?m.hitsFn(e):(m.hits||1);let lost=0;for(let k=0;k<h;k++){lost+=damagePlayer(enemyDmg(e,m.dmg));if(G.hp<=0)break;}{const ct=curTurn();if(ct)ct.hits.push({enemy:e.name,move:m.n,lost,counter:m.counter,partial:!!m.partial});}const key=e.id+':'+m.n;const rec=C.aar.hits[key]||(C.aar.hits[key]={move:m.n,enemy:e.name,dmg:0,counter:m.counter});rec.dmg+=lost;}
   if(m.debuff)C.player[m.debuff[0]]+=m.debuff[1];
   if(m.junk){sfx('junk');addJunk(m.junk[0],m.junk[1]);log(`${CARDS[m.junk[0]].icon} ${m.junk[1]}x ${CARDS[m.junk[0]].name} shuffled into your discard.`);}
   if(m.steal){const s=Math.min(G.budget,m.steal);G.budget-=s;e.stolen+=s;if(s)log(`💸 ${e.name} stole ${s} Budget.`);}
@@ -1346,7 +1390,7 @@ function endCombat(){
       const h=Math.round((G.maxHp-G.hp)*.6);G.hp+=h;const rel=rollRelic();if(rel)gainRelic(rel);
       G.actReward={act:G.act||1,heal:h,relic:rel,cards:rollRares(3),taken:false,aar:buildAAR(),pot:rollPot()};
       C=null;G.screen='actclear';sfx('victory');render();return;}
-    C=null;return finish(true);}
+    G.bossAar=buildAAR();C=null;return finish(true);}
   let gold=kind==='elite'?30+ri(11):12+ri(9);if(kind==='fight'&&tl(6))gold=Math.round(gold*.75);G.budget+=gold;
   const relic=kind==='elite'?rollRelic():null;if(relic)gainRelic(relic);
   const foes=[...new Set(C.enemies.filter(e=>!e.minion).map(e=>e.id))];
@@ -1359,7 +1403,7 @@ function endCombat(){
 let LAST=null;
 function finish(won){
   clearRun();
-  G.lastAar=(!won&&C)?buildAAR():null;
+  G.lastAar=won?(G.bossAar||null):(C?buildAAR():null);
   C=null;G.won=won;sfx(won?'victory':'lose');
   const s=G.stats;
   G.score=Math.round(((((G.act||1)-1)*10+G.floor)*15+s.kills*5+s.correct*20+(won?250+150*((G.act||1)-1)+G.hp*2:0)+Math.floor(G.budget/5))*(1+.15*G.tl)*(G.diff==='relaxed'?.7:1));
@@ -1605,7 +1649,7 @@ function renderEnd(){
   <div class="row"><button class="primary" data-act="newRun">▶ Start a New Shift${TL_SEL?` (TL ${TL_SEL})`:''}</button><button data-act="title">🏠 Back to Title Screen</button></div>
   <div class="mono legend">${G.mentor?'Mentor: '+mentorName(G.mentor)+' · ':''}${G.daily?'Daily Breach '+G.daily+' · ':''}Threats remediated ${s.kills} · Attacks stopped with the right control ${s.stopped||0} · Tickets ${s.correct}/${s.asked} · Cards played ${s.cards}</div>
   ${G.risks.length?`<div class="aar"><div class="aarh"><span>📒 Risk decisions this shift</span></div>${G.risks.map(r=>`<div class="aarl"><span>${RISKS[r.id].icon}</span><div><b>${RISKS[r.id].title}</b>: ${r.approved?`approved${r.reduced?' with a compensating control':''}${r.hits?`, and it hurt you ${r.hits} time${r.hits>1?'s':''}`:''}.`:'denied.'}</div></div>`).join('')}</div>`:''}
-  ${G.lastAar?aarHTML(G.lastAar,'After-Action Review: the fight you lost'):''}
+  ${G.lastAar?aarHTML(G.lastAar,G.won?'After-Action Review: the final boss':'After-Action Review: the fight you lost'):''}
   <h3>Debrief: techniques you faced</h3>
   <div class="debrief">${s.seen.map(id=>{const d=ENEMIES[id];return `<div class="dline"><span style="font-size:24px">${d.icon}</span><div><span class="tag mono">${d.tech}</span> <b>${d.techName}</b><div class="cintel">${d.intel}</div></div></div>`;}).join('')}</div>
   </div>`;
@@ -1647,7 +1691,7 @@ function renderTitle(){
     ${best?`<div class="best mono">${esc(HANDLE)}'s best: ${best}${LAST?` · Last: ${LAST}`:''}</div>`:''}
    </div>
   </div>
-  <div class="foot">© 2026 Neil Patterson. All rights reserved. · Prototype v0.22 · <button class="linkish" data-act="legal">About &amp; Legal</button><br>MITRE ATT&amp;CK® and MITRE ATLAS™ are trademarks of The MITRE Corporation. Not affiliated with or endorsed by MITRE.</div></div>`;
+  <div class="foot">© 2026 Neil Patterson. All rights reserved. · Prototype v0.23 · <button class="linkish" data-act="legal">About &amp; Legal</button><br>MITRE ATT&amp;CK® and MITRE ATLAS™ are trademarks of The MITRE Corporation. Not affiliated with or endorsed by MITRE.</div></div>`;
 }
 function fitCards(root){
   (root||document).querySelectorAll('.card').forEach(c=>{
