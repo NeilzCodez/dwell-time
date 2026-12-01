@@ -107,6 +107,7 @@ button small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
 .frow.past .node{opacity:.25}.frow.past .node.chosen{opacity:.9;border-color:var(--green)}
 .node.boss{border-color:var(--violet)}
 .legend{font-size:12px;color:var(--dim)}
+.verbadge{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:5;font:700 12px "JetBrains Mono",monospace;color:#7dd3fc;background:#0b1626e6;border:1px solid #1e3354;border-radius:8px;padding:4px 8px;pointer-events:none}
 .ttd{margin-top:8px;border-top:1px solid #1e3354;padding-top:8px}.ttd summary{cursor:pointer;color:#7dd3fc;font-weight:600;font-size:14px}
 .tt{padding:6px 0;border-bottom:1px dashed #1e3354;font-size:13px;line-height:1.4}.tt .warn{color:#fca5a5}
 .tixtags{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -1654,6 +1655,7 @@ function renderEnd(){
   <div class="debrief">${s.seen.map(id=>{const d=ENEMIES[id];return `<div class="dline"><span style="font-size:24px">${d.icon}</span><div><span class="tag mono">${d.tech}</span> <b>${d.techName}</b><div class="cintel">${d.intel}</div></div></div>`;}).join('')}</div>
   </div>`;
 }
+const APP_VER='0.24',APP_DATE='Dec 1, 2026';
 let BOARD_TAB=null,SETUP_OPEN=false;
 function setupHTML(){
   const opt=(on,act,arg,title,desc,dis)=>`<button class="opt ${on?'on':''}" data-act="${act}" data-arg="${arg}" ${dis?'disabled':''}><span class="ot">${title}</span><span class="od">${desc}</span></button>`;
@@ -1691,7 +1693,8 @@ function renderTitle(){
     ${best?`<div class="best mono">${esc(HANDLE)}'s best: ${best}${LAST?` · Last: ${LAST}`:''}</div>`:''}
    </div>
   </div>
-  <div class="foot">© 2026 Neil Patterson. All rights reserved. · Prototype v0.23 · <button class="linkish" data-act="legal">About &amp; Legal</button><br>MITRE ATT&amp;CK® and MITRE ATLAS™ are trademarks of The MITRE Corporation. Not affiliated with or endorsed by MITRE.</div></div>`;
+  <div class="foot">© 2026 Neil Patterson. All rights reserved. · Beta v${APP_VER} · <button class="linkish" data-act="legal">About &amp; Legal</button><br>MITRE ATT&amp;CK® and MITRE ATLAS™ are trademarks of The MITRE Corporation. Not affiliated with or endorsed by MITRE.</div>
+  <div class="verbadge" title="Game version">v${APP_VER} · ${APP_DATE}</div></div>`;
 }
 function fitCards(root){
   (root||document).querySelectorAll('.card').forEach(c=>{
@@ -1908,6 +1911,7 @@ const A={
  pause:()=>{if(!G)return;const inFight=G.screen==='combat';modal(`<h2>⏸ Paused</h2><div class="tbtns" style="margin:0 auto">
    <button class="primary big" data-act="close">▶ Resume</button>
    <button class="big" data-act="saveQuit">💾 Save &amp; Quit<small>${inFight?'Your run is saved. This fight will restart from the beginning when you continue.':'Your run is saved exactly where you are.'}</small></button>
+   <p class="legend" style="text-align:center">Dwell Time v${APP_VER} · ${APP_DATE}</p>
    <button class="big" data-act="abandon">🏳️ Abandon Run<small>End this run for good. It will not count on the leaderboard.</small></button></div>`);},
  saveQuit:()=>{if(TUT){closeModal();return endTutorial(false);}if(G&&G.screen!=='combat')saveRun();G=null;C=null;closeModal();render();toast('💾 Run saved. Tap Continue on the title screen any time.',3000);},
  abandon:()=>modal(`<h2>Abandon this run?</h2><p style="text-align:center">Your progress in this run will be lost. Unlocks and best scores you already earned are kept.</p><div class="row"><button data-act="pause">Go back</button><button class="danger" data-act="abandonYes">Abandon run</button></div>`),
