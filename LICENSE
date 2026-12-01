@@ -1,0 +1,55 @@
+Dwell Time
+Copyright (c) 2026 Neil Patterson. All rights reserved.
+
+1. Ownership
+Dwell Time, including its source code, game design, text, characters, card and
+threat content, and other materials (the "Software"), is owned by Neil Patterson
+and protected by copyright and other applicable laws. No rights are granted
+except those expressly stated below.
+
+2. Limited permission
+You may access and play the Software through its official hosted site for
+personal use, evaluation, beta testing, and non-commercial educational use
+within your own organization. You may share links to the official hosted site.
+
+3. Restrictions
+Without prior written permission from the copyright holder, you may not:
+  (a) copy, modify, adapt, translate, or create derivative works of the Software;
+  (b) distribute, sublicense, sell, rent, host, or otherwise make the Software or
+      any copy of it available to others, except by sharing a link to the
+      official hosted site;
+  (c) use the Software, or any part of it, for any commercial purpose; or
+  (d) remove or alter any copyright, trademark, or attribution notices.
+Viewing the source code in this repository does not grant any license to use it.
+
+4. Third-party notices
+MITRE ATT&CK(R) and MITRE ATLAS(TM) are trademarks of The MITRE Corporation.
+Technique IDs and names referenced in the Software are drawn from MITRE ATT&CK
+and MITRE ATLAS, (c) The MITRE Corporation. The Software is not affiliated with,
+sponsored by, or endorsed by The MITRE Corporation.
+Fonts (Chakra Petch, Inter, JetBrains Mono) are loaded from Google Fonts and are
+licensed under the SIL Open Font License.
+
+5. Educational content; fiction and parody
+The Software simplifies security topics for educational purposes. It is not
+professional security, legal, or financial advice. All characters, mentors,
+handles, and executives are fictional; any resemblance to real persons is
+coincidental. References to films, television, and popular culture are parody
+and homage and imply no affiliation or endorsement. References to real-world
+threat types, tools, or companies are for education only and imply no
+affiliation, endorsement, or claim about any organization.
+
+6. No warranty
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+
+7. Limitation of liability
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, IN NO EVENT SHALL THE COPYRIGHT HOLDER BE
+LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OF OR OTHER DEALINGS IN THE SOFTWARE, INCLUDING ANY LOSS OF
+GAME DATA STORED IN A BROWSER.
+
+8. Permissions
+For permission requests, contact the copyright holder through this repository.
