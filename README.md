@@ -2,7 +2,7 @@
 
 A cyber defense roguelike deck builder. Build a deck of security controls, read the attacker's next move, and push threats out before they reach the crown jewels. Threats are mapped to MITRE ATT&CK and MITRE ATLAS.
 
-**Play it:** https://YOUR-USERNAME.github.io/dwell-time/ (works on PC, Mac, iPad and phone browsers)
+**Play it:** https://NeilzCodez.github.io/dwell-time/ (works on PC, Mac, iPad and phone browsers)
 
 ## For beta testers
 - New to games like this? Tap **🎓 New here? Start the tutorial** first (about 3 minutes).
