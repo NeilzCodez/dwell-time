@@ -274,6 +274,7 @@ button.linkish{background:none;border:none;color:var(--blue);text-decoration:und
 .aarhead.gA{border-color:#34d399;background:#0b2a22}.aarhead.gB{border-color:#38bdf8}.aarhead.gC{border-color:#fbbf24;background:#2a2108}.aarhead.gD,.aarhead.gF{border-color:#f43f5e;background:#2a0f17}
 .aars{margin-top:12px;font:700 13px "Chakra Petch",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7dd3fc}.aars.good{color:#6ee7b7}.aars.fix{color:#fcd34d}
 .aarl.good{background:linear-gradient(90deg,#0b2a2299,transparent)}.faced{display:flex;gap:10px;padding:8px 0;border-top:1px solid #1e3354;font-size:13.5px;line-height:1.45}.faced .fi{font-size:26px;flex:none}
+.life{margin-top:7px;padding:8px 10px;border-radius:9px;background:#0f2a24;border:1px solid #1f5b4b;font-size:13px;line-height:1.45;color:#d1fae5}.life div+div{margin-top:4px}
 .faced .ctl{margin-top:4px;font-size:12.5px;color:#cbd5e1}.faced .seen{margin-top:3px;font-size:12.5px;color:var(--dim)}
 .aarl{display:flex;gap:10px;padding:7px 0;border-top:1px solid #1e3354;font-size:14px;line-height:1.4}.aarl span{flex:none}
 .mentors{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;width:100%;max-width:960px}
@@ -596,6 +597,91 @@ function turnTable(){
   return (C.tlog||[]).filter(r=>r.left).map(r=>{const lost=r.hits.reduce((s,h)=>s+h.lost,0);
     return `<div class="tt"><b>Turn ${r.turn}</b> · played ${r.played.length?r.played.map(cName).join(', '):'nothing'}${r.energyLeft?` · <span class="warn">${r.energyLeft} Compute unused</span>`:''}${r.stopped.length?` · ✅ stopped ${r.stopped.join(', ')}`:''} · ${lost?`<span class="warn">took ${lost}</span> (${r.hits.filter(h=>h.lost).map(h=>`${h.move} ${h.lost}`).join(', ')})`:'took no damage'}${r.left.length?`<div class="legend">Left in hand: ${r.left.map(cName).join(', ')}</div>`:''}</div>`;}).join('');
 }
+// ---------- "In real life": what each threat looks like at work or home, and the real fix ----------
+const LIFE={
+ script_kiddie:['A company forgets about an old test web server. Within hours of a new exploit being posted online, someone runs a free scanner against the whole internet and finds it.','Know every system you have facing the internet, and patch the critical ones fast. Most of these attacks use bugs that already have a fix.'],
+ phish:['An employee gets an email that looks like a Microsoft 365 sign-in alert. The login page is a perfect copy, and it passes the MFA code through to the attacker in real time.','Phishing-resistant MFA like passkeys or security keys, plus a Report Phish button people actually use. One fast report lets the team pull the email from every inbox.'],
+ clickfix:['A user visits a hacked website and sees a "Verify you are human" box. It tells them to press Windows+R, paste and hit Enter. That one paste installs an infostealer.','Teach people that no real CAPTCHA ever asks you to run a command. Blocking the Run dialog and PowerShell for regular users and watching for it in EDR shuts it down.'],
+ sprayer:['An attacker tries "Winter2026!" against every employee account once, slowly, from thousands of IP addresses. One account with that password is all they need.','MFA on every account and a banned-password list. Blocking IPs barely helps because they rotate constantly.'],
+ botnet:['A store\'s website goes down on its busiest sales day because thousands of hacked cameras and routers flood it with traffic at once.','An upstream DDoS protection service that absorbs the flood before it reaches you, plus a plan for who to call when it starts.'],
+ iab:['A broker sells a working VPN login for your company on a criminal forum for a few thousand dollars. The buyer is a ransomware crew.','MFA on remote access, alerts on logins from new places, and threat intel that watches for your company\'s name for sale.'],
+ infostealer:['An employee downloads a "free" game mod at home on a laptop they also use for work. It quietly copies every saved password and browser session and sends them off.','Keep personal downloads off work devices, use EDR, and revoke sessions and reset passwords fast when an infection is found.'],
+ c2:['Malware on one laptop checks in with the attacker\'s server every few minutes, hidden in normal-looking web traffic, waiting for orders.','Watch for regular "beacon" patterns in network logs, block known bad domains, and isolate the host as soon as it is spotted.'],
+ ransomware:['Attackers spend days inside a network quietly, delete the backups, then encrypt every server overnight on a holiday weekend and leave a ransom note.','Immutable, offline backups that are tested, plus fast containment. Catching them during the quiet days is what keeps it from ever reaching encryption.'],
+ rogue_ai:['A company AI assistant reads a web page with hidden instructions in it, then uses its own access to pull customer data and email it out.','Give AI agents only the access they need, keep a human approval step for risky actions, and log everything the agent does.'],
+ apt:['A nation-state team gets in through a trusted supplier, lives off normal admin tools for months, and slowly copies out research data.','Threat hunting that assumes someone is already inside, strong logging, and watching how admin tools are used rather than only looking for malware.'],
+ pestilence:['A self-spreading worm jumps from machine to machine using a single unpatched bug, like NotPetya did in 2017, and takes down whole companies in hours.','Patch fast, segment the network so one infection cannot reach everything, and have a tested plan to isolate and rebuild.'],
+ swarm:['Many AI agents work together: one scans, one writes phishing, one tests stolen logins, all at machine speed and around the clock.','Automation of your own: tuned detections, automatic response for the common stuff, and AI-assisted defense that can keep up.'],
+ subagent:['One small automated helper in a bigger attack. Each one on its own is weak, but they keep getting replaced.','Go after the system running them, not just each one you see. Find the source and shut it off.'],
+ h_pkg:['Your phone buzzes: "USPS: Your package is on hold. Pay $1.99 to redeliver." The link looks almost right. The page asks for your card number.','Don\'t tap links in delivery texts. Open the carrier\'s real app or type their website yourself, and delete the text.'],
+ h_prize:['You get a call saying you won a car, but first you need to pay taxes and fees with gift cards.','If you have to pay to get a prize, it is a scam. Hang up. Real prizes never ask for gift cards.'],
+ h_bankmail:['An email with your bank\'s logo says your account is locked. The button takes you to a fake login page that looks exactly like the real one.','Never log in from an email link. Open your bank\'s app or type the address yourself. Turning on two-step login keeps a stolen password from being enough.'],
+ h_popup:['While browsing, your screen fills with a flashing warning and a loud alarm: "Your computer is infected! Call Microsoft now."','Close the browser, even if you have to restart the computer. Microsoft and Apple never put phone numbers in pop-ups.'],
+ h_robocall:['Your phone rings five times a day from numbers that look local. When you answer, a recording offers a "lower credit card rate."','Turn on your phone\'s call blocking or "silence unknown callers," and let unknown numbers go to voicemail.'],
+ h_imposter:['A caller says they are from the IRS or Social Security and you will be arrested today unless you pay with gift cards.','Hang up. Look up the agency\'s real number yourself and call them. They never demand gift cards, wire transfers or crypto.'],
+ h_simswap:['Your phone suddenly says "No Service." A scammer talked your carrier into moving your number to their phone, and now they get your bank\'s text codes.','Add a PIN or "number lock" with your phone carrier, and use an authenticator app instead of text codes where you can.'],
+ h_qr:['At a parking meter, a sticker QR code sits on top of the real one. Scanning it opens a fake payment page that takes your card.','Check for stickers before scanning, and pay through the official parking app or by typing the website yourself.'],
+ h_stuffer:['A website you used years ago leaks its passwords. Scammers try your email and that same password on your bank, email and shopping sites.','A different password for every site, kept in a password manager, plus two-step login on the important ones.'],
+ h_romance:['Someone you met online is caring and attentive for weeks but can never video chat. Then they suddenly need money for an emergency.','Never send money to someone you have not met in person. Talk to a friend or family member before you do anything.'],
+ h_hijacker:['Someone gets into your email and uses "forgot password" to take over your bank, shopping and social media accounts one by one.','Protect your email above all: a strong unique password and two-step login. It is the key to everything else.'],
+ h_grandkid:['Grandma gets a call that sounds exactly like her grandson: "I\'m in jail, I need bail money, please don\'t tell Mom." The voice was copied by AI.','Hang up and call the person back on their real number. Families can agree on a secret code word for emergencies.'],
+ h_techsupport:['A "technician" calls about a virus and asks you to install a program so they can help. Once connected, they open your bank account.','Never let someone who contacted you first take control of your computer. If you are worried, call a tech person you already know.'],
+ h_crypto:['A new online friend shows you a trading app with amazing returns. You invest more and more, but you can never withdraw.','Guaranteed returns are always a scam. Check any investment site with a trusted person before sending money.'],
+ h_callcenter:['Behind most scam calls is an organized office of people reading scripts. Hanging up on one just sends the next caller.','Hang up, block, and report scams to the FTC at ReportFraud.ftc.gov. Reports help shut whole operations down.'],
+ h_caller:['A friendly voice that reads from a script and pushes you to act right now.','Hang up. Pressure to act right now is the biggest warning sign there is.'],
+ h_clickfix:['You click a link to a recipe site and a box pops up: "Prove you\'re human." The steps say press Windows+R, Ctrl+V, Enter. Seconds later, a program is stealing your saved passwords.','Close the tab. Real "I\'m not a robot" checks only ask you to click a box or pick pictures, never to type keys.'],
+ h_hacked:['A message from a friend\'s account says "Is this you in this video?" with a link. Their account was hacked, and the link steals your login next.','Don\'t click. Check with your friend another way, like a call or text, and turn on two-step login for your own accounts.'],
+ h_store:['An ad shows a brand-name jacket for 80% off. The store is new, the reviews are copied, and after you pay nothing arrives.','Look up the store\'s reviews on another site, and pay with a credit card so you can dispute the charge.'],
+ h_market:['You sell a couch online. The "buyer" pays $500 too much and asks you to send the extra back. Later their payment bounces.','Never refund an overpayment. Wait until money fully clears, and meet in person with cash for local sales.'],
+ h_job:['You get a remote job offer with no interview. They mail you a check to buy equipment from "their vendor." The check bounces after you pay.','Real employers interview you and never ask you to send money. Look up the company yourself before you say yes.'],
+ h_quiz:['A fun quiz says "Your rock star name is your first pet plus the street you grew up on!" Those are common security questions.','Skip quizzes that ask for personal details, and use made-up answers for security questions.'],
+ h_tickets:['A stranger online sells sold-out concert tickets but only takes payment apps. The tickets are fake or were sold to five people.','Buy from the official seller or its resale site, and pay with a credit card so you are protected.'],
+ h_charity:['After a hurricane, a new charity posts photos and asks for donations by payment app or gift card.','Give to charities you already know, through their official website. Check them on a charity rating site first.'],
+ h_recruiter:['A recruiter texts about an easy job rating products online. Your dashboard shows earnings, but to "unlock" them you must deposit money first.','Any job that asks you to pay to get paid is a scam. Stop and block them.'],
+ h_celeb:['A verified-looking account of a famous person posts: "Send me $500 and I\'ll send back $1,000 for my fans!"','Real celebrities never ask for money. Report the account and do not send anything.'],
+ h_toll:['A text says you have an unpaid toll and a late fee is coming. The link goes to a fake payment page.','Check tolls only on your real toll account\'s app or website, and delete the text.'],
+ h_idthief:['Someone uses your name and birthday to open credit cards. You find out when collectors call about debts you never made.','Freeze your credit with all three credit bureaus. It is free, and it stops new accounts from being opened in your name.'],
+ h_fakeacct:['A credit card statement shows up for a card you never applied for.','Report it to the card company and to IdentityTheft.gov, then freeze your credit so it cannot happen again.'],
+ c_bucket:['An engineer makes a cloud storage bucket public "just for a test" and forgets. A week later, millions of customer records show up on a hacker forum.','Cloud posture tools that flag public storage automatically, and settings that block public access by default.'],
+ c_token:['An attacker steals a logged-in session cookie from a laptop. They use it to get into cloud apps without ever needing the password or MFA.','Short session lifetimes, tying sessions to the device, and revoking all sessions fast when something looks wrong.'],
+ c_miner:['Stolen cloud keys spin up hundreds of servers over a weekend. Monday morning, the company has a $60,000 cloud bill for someone else\'s crypto mining.','Budget alerts, spending limits, and never leaving long-lived access keys in code or on laptops.'],
+ c_oauth:['An employee clicks "Allow" on an app asking to read their mail. The app belongs to an attacker and keeps reading it for months, no password needed.','Require admin approval for new apps, and review which apps already have access to your company data.'],
+ c_mfabomb:['At 2 a.m. an employee gets 30 MFA push prompts in a row. Half asleep, they tap Approve just to make it stop.','Number matching on MFA prompts, alerts on push floods, and teaching people to report surprise prompts instead of approving them.'],
+ c_cicd:['A developer accidentally commits a cloud key to a public code repository. Automated scanners find it and use it within minutes.','Secret scanning on every commit, short-lived credentials in pipelines, and rotating any key that ever touched a repository.'],
+ c_meta:['A bug in a web app lets an attacker make the server ask the cloud for its own credentials, then hand them over.','Enforce the protected version of the metadata service (IMDSv2 on AWS) and give servers only the permissions they need.'],
+ c_crew:['A skilled group gets into one cloud tenant, turns off logging first, then uses trusted links to hop into partners and customers.','Alerts the moment logging is turned off, tight trust between tenants, and logs stored where attackers cannot delete them.'],
+ c_ransom:['Attackers with cloud admin rights delete every backup and snapshot, then wipe the data and post a countdown on a leak site.','Immutable backups in a separate account that admins cannot delete, and protection on the admin accounts themselves.'],
+ c_shadowagent:['A team deploys an AI agent with an all-access API key to save time. A hidden instruction in a document turns it against the company.','An inventory of every AI agent, scoped keys, and a human approval step for anything risky.'],
+ c_boss:['An attacker works their way up to Global Admin, the master key for the whole cloud tenant, and keeps creating hidden backdoor admin accounts.','Very few permanent admins, just-in-time admin access, and alerts every time a new admin is created.'],
+ c_admin:['A new admin account appears quietly with a name like "svc-backup2."','Alert on every new admin, and remove any you cannot explain right away.']
+};
+const TAG_LIFE={
+ pro:{identity:'In real life, this is phishing-resistant MFA, conditional access and good password policy. It makes a stolen password useless on its own.',
+  network:'In real life, this is firewall rules, blocking known bad addresses and segmenting the network so attackers cannot move freely.',
+  endpoint:'In real life, this is EDR on every laptop and server. It spots and stops malicious programs the moment they act.',
+  awareness:'In real life, this is security awareness training and a Report Phish button. Trained people catch what filters miss.',
+  patch:'In real life, this is patching fast, especially internet-facing systems. Most attacks use bugs that already have a fix.',
+  detect:'In real life, this is good logging, tuned alerts and threat hunting. You cannot stop what you never see.',
+  containment:'In real life, this is isolating a host or disabling an account fast. It stops one problem from spreading to everything.',
+  recovery:'In real life, this is immutable, tested backups. If the worst happens, you restore instead of paying a ransom.',
+  ai:'In real life, this is limiting what AI agents can access, revoking keys and keeping a human in the loop for risky actions.',
+  intel:'In real life, this is threat intelligence. Knowing what attackers are doing right now tells you where to look first.',
+  deception:'In real life, this is honeypots and canary tokens. Fake bait that only an attacker would touch gives them away.',
+  response:'In real life, this is an incident response plan that everyone has practiced, so the first hour goes smoothly.'},
+ home:{identity:'In real life, this is a strong, different password for each account and turning on two-step login. A stolen password alone is no longer enough.',
+  network:'In real life, this is call blocking, spam filters and "silence unknown callers." Fewer scams reach you in the first place.',
+  endpoint:'In real life, this is keeping your phone and computer protected and only installing apps from the official app store.',
+  awareness:'In real life, this is slowing down and spotting the signs of a scam: pressure to act now, strange instructions, secrecy, or odd ways to pay like gift cards.',
+  patch:'In real life, this is installing updates on your phone and computer. Updates close the holes scammers use.',
+  detect:'In real life, this is double-checking: calling back on a number you trust, or looking at your bank account yourself instead of using a link.',
+  containment:'In real life, this is locking things down: freezing your credit, changing a password, or calling your bank to block a card.',
+  recovery:'In real life, this is backing up your photos and files so nothing can hold them hostage.',
+  intel:'In real life, this is asking someone you trust before you act. A second opinion stops most scams cold.',
+  ai:'In real life, this is being careful what you share with AI apps and checking anything important they tell you.',
+  deception:'In real life, this is using made-up answers for security questions so leaked details are useless.',
+  response:'In real life, this is knowing who to call: your bank, your card company, or ReportFraud.ftc.gov.'}
+};
+const tagLife=tg=>(TAG_LIFE[THEME_ID==='home'?'home':'pro']||{})[tg]||'';
 function aarHead(grade,lost,flawless){
   if(lost)return 'This one got the better of you. That happens to every defender. Each fix below is something you can do differently next fight.';
   if(flawless)return '🌟 <b>Flawless.</b> You took no damage at all. You read every threat and answered it before it could land. That is exactly how a great defender works.';
@@ -613,13 +699,14 @@ function aarFaced(){
     const out=es.every(x=>x.dead)?(e.minion?`Cleared${es.length>1?` (${es.length})`:''}.`:`Shut down on turn ${Math.max(...es.map(x=>x.outTurn||C.turn))}${!e.boss&&!e.minion?` at ${STAGES[Math.max(...es.map(x=>x.maxStage))]}`:''}.`):'Still active when the fight ended.';
     return {icon:d.icon,name:e.name+(es.length>1&&!e.minion?` ×${es.length}`:''),tech:d.tech?`${d.tech} ${d.techName}`:'',intel:d.intel||'',
       ctl:[ctr.length?`Stops its attacks: ${ctr.map(tagChip).join(', ')}`:'',d.weak?`Weak to: ${tagChip(d.weak)}`:'',d.resist?`Shrugs off: ${tagChip(d.resist)}`:''].filter(Boolean).join(' · '),
+      life:(LIFE[id]||[])[0]||'',fix:(LIFE[id]||[])[1]||'',
       seen:(seen[id]||[]).length?`What you saw: ${seen[id].join(', ')}${stopped?` · you stopped ${stopped}`:''}`:'',out};});
 }
 function aarWins(lostFight){
   const a=C.aar,w=[],log=(C.tlog||[]).filter(r=>r.left);
   if(a.stopped.length){
     const top=[...a.stopped].sort((x,y)=>y.prev-x.prev);
-    top.slice(0,3).forEach(s=>w.push(`<b>Turn ${s.turn}:</b> ${s.card?`<b>${s.card}</b>`:`Your ${TAGS[s.tag][1]} control`} (${tagChip(s.tag)}) stopped <b>${s.move}</b> from ${s.enemy}${s.prev?`, saving about <b>${s.prev}</b> Integrity`:''}. You saw it coming and answered with the right control.`));
+    const lt=new Set();top.slice(0,3).forEach(s=>w.push(`<b>Turn ${s.turn}:</b> ${s.card?`<b>${s.card}</b>`:`Your ${TAGS[s.tag][1]} control`} (${tagChip(s.tag)}) stopped <b>${s.move}</b> from ${s.enemy}${s.prev?`, saving about <b>${s.prev}</b> Integrity`:''}. You saw it coming and answered with the right control.${!lt.has(s.tag)&&tagLife(s.tag)&&lt.add(s.tag)?`<div class="life">🌎 ${tagLife(s.tag)}</div>`:''}`));
     if(top.length>3)w.push(`You stopped <b>${top.length-3}</b> more attack${top.length>4?'s':''} the same way. Reading the intent and countering it is the core skill of this game, and of real defense.`);
   }
   Object.values(a.weakHits||{}).sort((x,y)=>y.n-x.n).slice(0,2).forEach(h=>w.push(`You hit <b>${h.enemy}</b> where it is weak (${tagChip(h.tag)}) <b>${h.n}</b> time${h.n>1?'s':''} for bonus damage. Matching the control to the threat is exactly right.`));
@@ -651,7 +738,7 @@ function buildAAR(){
 }
 const aarHTML=(r,title)=>{if(!r)return '';
   const L=(i,t,c='')=>`<div class="aarl ${c}"><span>${i}</span><div>${t}</div></div>`;
-  const faced=r.faced&&r.faced.length?`<details class="ttd" open><summary>🎯 What you faced</summary>${r.faced.map(f=>`<div class="faced"><div class="fi">${f.icon}</div><div><b>${f.name}</b>${f.tech?` <span class="tag mono">${f.tech}</span>`:''}<div class="cintel">${f.intel}</div>${f.ctl?`<div class="ctl">${f.ctl}</div>`:''}${f.seen?`<div class="seen">${f.seen}</div>`:''}<div class="seen">${f.out}</div></div></div>`).join('')}</details>`:'';
+  const faced=r.faced&&r.faced.length?`<details class="ttd" open><summary>🎯 What you faced, and what it looks like in real life</summary>${r.faced.map(f=>`<div class="faced"><div class="fi">${f.icon}</div><div><b>${f.name}</b>${f.tech?` <span class="tag mono">${f.tech}</span>`:''}${THEME_ID==='home'&&f.life?'':`<div class="cintel">${f.intel}</div>`}${f.ctl?`<div class="ctl">${f.ctl}</div>`:''}${f.seen?`<div class="seen">${f.seen}</div>`:''}<div class="seen">${f.out}</div>${f.life?`<div class="life"><div><b>🌎 In real life:</b> ${f.life}</div><div><b>🛡️ What stops it:</b> ${f.fix}</div></div>`:''}</div></div>`).join('')}</details>`:'';
   return `<div class="aar"><div class="aarh"><span>📋 ${title}</span><span class="grade g${r.grade}">${r.grade}</span></div>
   <div class="mono legend">Integrity lost ${r.taken} · ${r.turns} turn${r.turns>1?'s':''}</div>
   ${r.head?`<div class="aarhead g${r.grade}">${r.head}</div>`:''}
@@ -1825,7 +1912,7 @@ function renderEnd(){
   <div class="debrief">${s.seen.map(id=>{const d=ENEMIES[id];return `<div class="dline"><span style="font-size:24px">${d.icon}</span><div><span class="tag mono">${d.tech}</span> <b>${d.techName}</b><div class="cintel">${d.intel}</div></div></div>`;}).join('')}</div>
   </div>`;
 }
-const APP_VER='0.31',APP_DATE='Dec 4, 2026';
+const APP_VER='0.32',APP_DATE='Dec 4, 2026';
 let BOARD_TAB=null,SETUP_OPEN=false,SCORES_OPEN=false;
 function setupHTML(){
   const opt=(on,act,arg,title,desc,dis)=>`<button class="opt ${on?'on':''}" data-act="${act}" data-arg="${arg}" ${dis?'disabled':''}><span class="ot">${title}</span><span class="od">${desc}</span></button>`;
@@ -1942,7 +2029,7 @@ function intelModal(id){const d=ENEMIES[id];modal(`<div class="cx" style="max-wi
 function codex(){
   modal(`<h2>📖 Threat Codex</h2><div class="codex">${themeEnemies().map(k=>ENEMIES[k]).map(d=>`<div class="cx"><span class="ci">${d.icon}</span> <b>${d.name}</b>${d.elite?' <span class="tag">Elite</span>':''}${d.boss?' <span class="tag">Boss</span>':''}<div><span class="tag mono">${d.tech}</span> ${d.techName}</div><p>${d.intel}</p>
    ${TROPHY[Object.keys(ENEMIES).find(k=>ENEMIES[k]===d)]?(()=>{const t=TROPHY[Object.keys(ENEMIES).find(k=>ENEMIES[k]===d)];return `<p class="legend">🏆 Trophy: <b>${UNLOCKS.includes(t)?CARDS[t].name+' (unlocked)':'??? (beat it to unlock)'}</b></p>`;})():''}
-   <p class="legend">${d.weak?`Weak to ${tagChip(d.weak)}. `:''}${d.resist?`Resists ${tagChip(d.resist)}. `:''}${d.moves.filter(m=>m.counter).map(m=>`<b>${m.n}</b> stopped by ${m.counter.map(tagChip).join(' or ')}.`).join(' ')}</p></div>`).join('')}</div>`);
+   <p class="legend">${d.weak?`Weak to ${tagChip(d.weak)}. `:''}${d.resist?`Resists ${tagChip(d.resist)}. `:''}${d.moves.filter(m=>m.counter).map(m=>`<b>${m.n}</b> stopped by ${m.counter.map(tagChip).join(' or ')}.`).join(' ')}</p>${(()=>{const L=LIFE[Object.keys(ENEMIES).find(k=>ENEMIES[k]===d)];return L?`<div class="life"><div><b>🌎 In real life:</b> ${L[0]}</div><div><b>🛡️ What stops it:</b> ${L[1]}</div></div>`:'';})()}</div>`).join('')}</div>`);
 }
 function howto(){
   modal(`<h2>❓ How to Play</h2><div class="how"><ul>
