@@ -185,6 +185,13 @@ details.intel{width:100%;max-width:680px;text-align:left}details.intel summary{c
 .row2{display:flex;gap:8px}.row2 button{flex:1}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.row3 button{padding:9px 6px;font-size:14px;background:#0d1a2e;border-color:#23395a;font-weight:600;line-height:1.2}.row3 button:hover{border-color:#38bdf8}.row3 small{display:block;font-weight:400;font-size:11.5px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:1100px){.title2 .verbadge{position:static;margin:6px auto 0;align-self:center}.title2 .foot{text-align:center}}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.4vw,14px)}
+.steps button,.stepgo{display:flex;align-items:center;justify-content:center;gap:12px}
+.steps button{padding:clamp(10px,1.8vh,16px) 10px;background:#0d1a2e;border-color:#23395a;border-radius:14px;font-size:15.5px;font-weight:700;text-align:left;line-height:1.2}.steps button:hover{border-color:#38bdf8}
+.steps small{display:block;font-weight:400;font-size:12px;color:var(--dim);margin-top:3px}
+.steps i,.stepgo i{font-style:normal;flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 15px "Chakra Petch",sans-serif;background:#13263f;border:1px solid #38bdf8;color:#7dd3fc}
+.stepgo{position:relative}.stepgo i{position:absolute;left:16px;background:#0369a1;border-color:#bae6fd;color:#fff}
+@media(max-width:480px){.whochip .dim{display:none}.steps button{font-size:14px;gap:8px;padding-left:6px;padding-right:6px}.steps i{width:24px;height:24px;font-size:13px}}
 .runline{text-align:center;font-size:13px;color:var(--dim);margin:2px 0 -4px}
 .newhint{text-align:center;font-size:13.5px;color:#fde68a}.newhint button{padding:2px 8px;min-height:0;font-size:13px;border-color:#a16207;background:#2a1d06;color:#fde68a}
 .ttop button.pulse{border-color:#fbbf24;box-shadow:0 0 0 0 #fbbf2499;animation:hp 1.6s infinite}@keyframes hp{70%{box-shadow:0 0 0 9px #fbbf2400}100%{box-shadow:0 0 0 0 #fbbf2400}}
@@ -507,6 +514,7 @@ if(!PROFILES||!Object.keys(PROFILES).length){
 }
 if(!PROFILES[CUR]){CUR=Object.keys(PROFILES)[0];saveProfiles();}
 const P=()=>PROFILES[CUR];
+const freshP=()=>{const p=P();return !p.picked&&!p.runs&&!p.tutorialDone&&!p.best;};
 let BOARD=store.get('dt_board',[]);
 const today=()=>new Date().toISOString().slice(0,10);
 let TL_MAX=P().tlMax||0,TL_SEL=Math.min(P().tlSel||0,TL_MAX);
@@ -1817,7 +1825,7 @@ function renderEnd(){
   <div class="debrief">${s.seen.map(id=>{const d=ENEMIES[id];return `<div class="dline"><span style="font-size:24px">${d.icon}</span><div><span class="tag mono">${d.tech}</span> <b>${d.techName}</b><div class="cintel">${d.intel}</div></div></div>`;}).join('')}</div>
   </div>`;
 }
-const APP_VER='0.30',APP_DATE='Dec 4, 2026';
+const APP_VER='0.31',APP_DATE='Dec 4, 2026';
 let BOARD_TAB=null,SETUP_OPEN=false,SCORES_OPEN=false;
 function setupHTML(){
   const opt=(on,act,arg,title,desc,dis)=>`<button class="opt ${on?'on':''}" data-act="${act}" data-arg="${arg}" ${dis?'disabled':''}><span class="ot">${title}</span><span class="od">${desc}</span></button>`;
@@ -1841,6 +1849,14 @@ function boardHTML(){
   return `<div class="board"><div class="btabs"><button class="${tab==='today'?'on':''}" data-act="boardTab" data-arg="today">📅 Today</button><button class="${tab==='all'?'on':''}" data-act="boardTab" data-arg="all">🏆 All-time</button></div>${rows}</div>
    ${best?`<div class="best mono" style="text-align:center;margin-top:10px">${esc(HANDLE)}'s best: ${best}${LAST?` · Last: ${LAST}`:''}</div>`:''}`;
 }
+function firstPick(){
+  const opt=(on,act,arg,t,d)=>`<button class="opt ${on?'on':''}" data-act="${act}" data-arg="${arg}"><span class="ot">${t}</span><span class="od">${d}</span></button>`;
+  modal(`<h2>👋 Quick setup</h2><p style="text-align:center;margin:-4px 0 10px">Two quick choices and you're in. You can change them anytime in ⚙️ Setup.</p><div class="setupbox">
+   <div class="grp"><div class="glabel">How much do you know about security?</div><div class="ogrid c3">${THEME_ORDER.map(k=>opt(THEME_ID===k,'fpTheme',k,`${THEMES[k].icon} ${THEMES[k].name}`,THEMES[k].who)).join('')}</div></div>
+   <div class="grp"><div class="glabel">How do you want to play?</div><div class="ogrid c2">${opt(DIFF==='relaxed','fpDiff','relaxed','😌 Relaxed','A coach explains things as you go. Best for your first game.')+opt(DIFF==='standard','fpDiff','standard','⚔️ Standard','The full challenge, no coach.')}</div></div>
+   <button class="primary big" data-act="fpGo">▶ Let's go</button>
+   <div style="text-align:center;margin-top:4px"><button class="linkish" data-act="fpTut">🎓 Rather learn first? Take the 3-minute tutorial</button></div></div>`);
+}
 function scoresModal(){SCORES_OPEN=true;modal(`<h2>🏆 Scores</h2>${boardHTML()}`);}
 function helpModal(){
   const o=(act,t,d)=>`<button class="opt" data-act="${act}"><span class="ot">${t}</span><span class="od">${d}</span></button>`;
@@ -1855,18 +1871,16 @@ function gtypeModal(){
 }
 function renderTitle(){
   const th=TH(),sv=savedRun(),g=GT[GTYPE]||GT.quick,newbie=!P().tutorialDone;
-  const runline=[`${g[0]} ${g[1]}`,`${th.icon} ${th.name}`,DIFF==='relaxed'?'😌 Relaxed':'⚔️ Standard',GTYPE!=='daily'&&DIFF!=='relaxed'&&TL_SEL?`☣️ Threat Level ${TL_SEL}`:''].filter(Boolean).join(' · ');
   return `<div class="title2">
   <div class="ttop"><button class="whochip" data-act="players" title="Switch or add a player">👤 <b>${esc(HANDLE)}</b> <span class="dim">· switch</span></button><div class="sp"></div>
-    ${soundBtns()}<button data-act="help" title="Help, tutorial and about" class="${newbie?'pulse':''}">❓</button><button data-act="codex" title="Threat Codex">📖</button></div>
+    ${soundBtns()}<button data-act="help" title="Help, tutorial and about" class="${newbie?'pulse':''}">❓</button><button data-act="scores" title="Scores and leaderboard">🏆</button><button data-act="codex" title="Threat Codex">📖</button></div>
   <div class="tmain one">
    <header class="thead"><div class="logo">DWELL<span>TIME</span></div><div class="sub">${th.sub}</div></header>
    <div class="col">
     ${sv?`<button class="contbtn wide2" data-act="continueRun">⏯ Continue your run<small>${THEMES[sv.g.theme||'pro'].icon} ${THEMES[sv.g.theme||'pro'].name}${sv.g.diff==='relaxed'?' · Relaxed':''} · ${sv.g.length==='campaign'?`Act ${sv.g.act||1} · `:''}floor ${Math.min(sv.g.floor+1,10)}/10 · saved ${agoText(sv.t)}</small></button>`:''}
-    <div class="row3"><button data-act="gtype" title="Quick Shift, Full Campaign or Daily Breach">${g[0]} Game Type<small>${g[1]}</small></button><button data-act="setup" title="Experience level, difficulty and Threat Level">⚙️ Setup<small>Level &amp; difficulty</small></button><button data-act="scores" title="Leaderboard">🏆 Scores<small>${P().best?'Best '+P().best:'Leaderboard'}</small></button></div>
-    <div class="runline">${runline}</div>
-    <button class="primary big" data-act="start">▶ Start Game</button>
-    ${newbie?`<div class="newhint">New here? <button data-act="tutorial">🎓 Take the 3-minute tutorial</button></div>`:''}
+    <div class="steps"><button data-act="setup" title="Experience level, difficulty and Threat Level"><i>1</i><span>⚙️ Setup<small>${th.icon} ${th.name} · ${DIFF==='relaxed'?'Relaxed':'Standard'}</small></span></button><button data-act="gtype" title="Quick Shift, Full Campaign or Daily Breach"><i>2</i><span>${g[0]} Game Type<small>${g[1]}</small></span></button></div>
+        <button class="primary big stepgo" data-act="start"><i>3</i>▶ Start Game</button>
+    ${newbie?`<div class="newhint">${freshP()?'First time? Press Start for two quick questions, or ':'New here? '}<button data-act="tutorial">🎓 take the 3-minute tutorial</button></div>`:''}
    </div>
   </div>
   <div class="foot">© 2026 Neil Patterson · <button class="linkish" data-act="legal">About &amp; Legal</button> · MITRE ATT&amp;CK® and ATLAS™ are trademarks of The MITRE Corporation.</div>
@@ -1909,7 +1923,7 @@ function modal(h){$modal.innerHTML=T(`<div class="mbox"><button class="x" data-a
 function closeModal(){SETUP_OPEN=false;SCORES_OPEN=false;setTimeout(potCall,0);$modal.classList.add('hidden');$modal.innerHTML='';}
 let toastT;function toast(m,ms){m=T(m);$toast.textContent=m;$toast.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>$toast.classList.add('hidden'),ms||Math.max(1800,m.length*45));}
 function confirmNew(act){modal(`<h2>Start a new run?</h2><p style="text-align:center">You have a saved run in progress. Starting a new one will replace it.</p><div class="row"><button data-act="continueRun">⏯ Continue saved run</button><button class="danger" data-act="${act}">Start new run</button></div>`);}
-function loadProfile(){LAST=null;HANDLE=P().name;THEME_ID=P().theme||'pro';DIFF=P().diff||'standard';LEN=P().len||'quick';GTYPE=P().gtype||LEN;applyTheme(THEME_ID);TL_MAX=P().tlMax||0;TL_SEL=Math.min(P().tlSel||0,TL_MAX);UNLOCKS=P().unlocks||(P().unlocks=[]);}
+function loadProfile(){LAST=null;HANDLE=P().name;THEME_ID=P().theme||'pro';DIFF=P().diff||(freshP()?'relaxed':'standard');LEN=P().len||'quick';GTYPE=P().gtype||LEN;applyTheme(THEME_ID);TL_MAX=P().tlMax||0;TL_SEL=Math.min(P().tlSel||0,TL_MAX);UNLOCKS=P().unlocks||(P().unlocks=[]);}
 function playersModal(){
   const rows=Object.entries(PROFILES).sort((a,b)=>(b[1].best||0)-(a[1].best||0)).map(([id,p])=>`<div class="prow ${id===CUR?'cur':''}"><button class="pick" data-act="pickProfile" data-arg="${id}"><b>${esc(p.name)}</b>${id===CUR?' <span class="tag">playing</span>':''}<small>Best ${p.best||0} · Threat Level ${p.tlMax||0} unlocked · ${p.wins||0} win${p.wins===1?'':'s'} in ${p.runs||0} run${p.runs===1?'':'s'}</small></button><button class="del" data-act="delProfile" data-arg="${id}" aria-label="Remove ${esc(p.name)}">✕</button></div>`).join('');
   modal(`<h2>👤 Who's playing?</h2><div class="plist">${rows}</div>
@@ -2112,14 +2126,18 @@ const A={
  gtype:()=>gtypeModal(),
  scores:()=>scoresModal(),
  setGtype:k=>{if(!['quick','campaign','daily'].includes(k))return;GTYPE=k;P().gtype=k;if(k!=='daily'){LEN=k;P().len=k;}saveProfiles();sfx('select');closeModal();render();},
- start:()=>GTYPE==='daily'?A.daily():A.newRun(),
- setupDone:()=>{closeModal();sfx('select');},
+ start:()=>{if(freshP())return firstPick();return GTYPE==='daily'?A.daily():A.newRun();},
+ fpTheme:k=>{if(!THEMES[k])return;THEME_ID=k;P().theme=k;saveProfiles();applyTheme(k);sfx('select');render();firstPick();},
+ fpDiff:k=>{if(k!=='relaxed'&&k!=='standard')return;DIFF=k;P().diff=k;saveProfiles();sfx('select');render();firstPick();},
+ fpGo:()=>{P().picked=true;P().theme=THEME_ID;P().diff=DIFF;saveProfiles();closeModal();A.start();},
+ fpTut:()=>{P().picked=true;saveProfiles();closeModal();startTutorial();},
+ setupDone:()=>{P().picked=true;saveProfiles();closeModal();sfx('select');render();},
  boardTab:k=>{BOARD_TAB=k==='today'?'today':'all';if(SCORES_OPEN)scoresModal();else render();},
  pickProfile:id=>{if(!PROFILES[id])return;CUR=id;loadProfile();saveProfiles();closeModal();sfx('select');toast(`👤 Playing as ${HANDLE}`);render();},
  randName:()=>{const i=document.getElementById('newName');if(i)i.value=HANDLES[Math.floor(Math.random()*HANDLES.length)];},
  addProfile:()=>{const i=document.getElementById('newName');let n=(i&&i.value||'').trim().replace(/\s+/g,' ').slice(0,18);if(!n)n=HANDLES[Math.floor(Math.random()*HANDLES.length)];
    if(Object.values(PROFILES).some(p=>p.name.toLowerCase()===n.toLowerCase())){toast('That name is taken on this device. Try another.');return;}
-   const id='p'+Date.now().toString(36)+Math.floor(Math.random()*999);PROFILES[id]={name:n,best:0,tlMax:0,tlSel:0,unlocks:[],runs:0,wins:0,theme:THEME_ID,diff:DIFF};CUR=id;loadProfile();saveProfiles();closeModal();sfx('power');toast(`👤 Welcome, ${n}!`);render();},
+   const id='p'+Date.now().toString(36)+Math.floor(Math.random()*999);PROFILES[id]={name:n,best:0,tlMax:0,tlSel:0,unlocks:[],runs:0,wins:0,theme:THEME_ID,diff:'relaxed'};CUR=id;loadProfile();saveProfiles();closeModal();sfx('power');toast(`👤 Welcome, ${n}!`);render();},
  delProfile:id=>{const p=PROFILES[id];if(!p)return;modal(`<h2>Remove ${esc(p.name)}?</h2><p style="text-align:center">This deletes their progress on this device (Threat Levels and trophy unlocks). Their leaderboard scores stay. This cannot be undone.</p><div class="row"><button data-act="players">Cancel</button><button class="danger" data-act="delYes" data-arg="${id}">Remove player</button></div>`);},
  delYes:id=>{if(!PROFILES[id])return;delete PROFILES[id];if(!Object.keys(PROFILES).length){const nid='p'+Date.now().toString(36);PROFILES[nid]={name:'Player 1',best:0,tlMax:0,tlSel:0,unlocks:[],runs:0,wins:0};}if(!PROFILES[CUR])CUR=Object.keys(PROFILES)[0];loadProfile();saveProfiles();playersModal();render();},
  clearBoard:()=>modal(`<h2>Clear the leaderboard?</h2><p style="text-align:center">Removes every score on this device's leaderboard (for example, between conference days). Player progress is kept.</p><div class="row"><button data-act="players">Cancel</button><button class="danger" data-act="clearYes">Clear leaderboard</button></div>`),
@@ -2221,7 +2239,7 @@ let fitT;window.addEventListener('resize',()=>{clearTimeout(fitT);fitT=setTimeou
 window.__dtE=id=>ENEMIES[id];
 window.__dtAll=()=>Object.keys(CARDS).flatMap(id=>[{id,up:false},{id,up:true}]);
 window.__dt={A,get G(){return G;},get C(){return C;},newRun,endTurn,playCard,alive,startCombat,render,music:()=>MUS.mode,audioState:()=>SND.ctx?SND.ctx.state:'none'};
-THEME_ID=P().theme||'pro';DIFF=P().diff||'standard';LEN=P().len||'quick';GTYPE=P().gtype||LEN;applyTheme(THEME_ID);
+THEME_ID=P().theme||'pro';DIFF=P().diff||(freshP()?'relaxed':'standard');LEN=P().len||'quick';GTYPE=P().gtype||LEN;applyTheme(THEME_ID);
 render();
 }
 </script>
